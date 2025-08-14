@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivilCost Pro | Civil Engineering Cost Estimation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --secondary: #0d3c9b;
+            --accent: #ff6b00;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --excel-green: #217346;
+            --excel-light: #e7f4e4;
+            --border-radius: 6px;
+            --box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e7f1 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Header Styles */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.8rem 0;
+            box-shadow: var(--box-shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+        
+        .logo i {
+            color: var(--accent);
+        }
+        
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 25px;
+        }
+        
+        nav a {
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            padding: 8px 12px;
+            border-radius: var(--border-radius);
+        }
+        
+        nav a:hover, nav a.active {
+            color: white;
+            background: rgba(255,255,255,0.15);
+        }
+        
+        /* Toolbar */
+        .toolbar {
+            background-color: var(--excel-light);
+            padding: 10px 0;
+            border-bottom: 1px solid #d0d7e0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            border-radius: var(--border-radius);
+        }
+        
+        .toolbar-group {
+            display: flex;
+            gap: 8px;
+            padding: 0 15px;
+            border-right: 1px solid #d0d7e0;
+        }
+        
+        .toolbar-btn {
+            background: white;
+            border: 1px solid #d0d7e0;
+            border-radius: 4px;
+            padding: 6px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+        
+        .toolbar-btn:hover {
+            background-color: #f0f0f0;
+            transform: translateY(-2px);
+        }
+        
+        .toolbar-btn i {
+            color: var(--excel-green);
+        }
+        
+        /* Main Content */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            margin: 25px 0;
+        }
+        
+        @media (min-width: 992px) {
+            .main-layout {
+                grid-template-columns: 1fr 350px;
+            }
+        }
+        
+        /* Excel-like Grid */
+        .excel-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+        }
+        
+        .grid-header {
+            display: grid;
+            grid-template-columns: 60px 1fr 120px 100px 120px 120px 120px 80px;
+            background-color: var(--excel-green);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .grid-header-cell {
+            padding: 12px 15px;
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .grid-body {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .grid-row {
+            display: grid;
+            grid-template-columns: 60px 1fr 120px 100px 120px 120px 120px 80px;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        .grid-row:nth-child(even) {
+            background-color: rgba(33, 115, 70, 0.03);
+        }
+        
+        .grid-cell {
+            padding: 12px 15px;
+            border-right: 1px solid var(--light-gray);
+        }
+        
+        .grid-cell input, .grid-cell select {
+            width: 100%;
+            border: 1px solid #d0d7e0;
+            border-radius: 4px;
+            padding: 8px;
+            background: transparent;
+            font-family: inherit;
+        }
+        
+        .grid-cell input:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+        
+        .number-cell {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+        
+        .action-cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .delete-btn {
+            color: var(--danger);
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        
+        .delete-btn:hover {
+            background-color: rgba(220, 53, 69, 0.1);
+            transform: scale(1.1);
+        }
+        
+        .add-row-btn {
+            background-color: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .add-row-btn:hover {
+            background-color: #1a5e3a;
+        }
+        
+        /* Charts and Summary */
+        .summary-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .chart-container {
+            height: 250px;
+            margin: 20px 0;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--light-gray);
+            font-size: 1rem;
+        }
+        
+        .summary-item.total {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary);
+            border-top: 2px solid var(--primary);
+            margin-top: 10px;
+            padding-top: 15px;
+        }
+        
+        .contingency {
+            color: var(--warning);
+            font-weight: 600;
+        }
+        
+        .profit {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .gst {
+            color: #9c27b0;
+            font-weight: 600;
+        }
+        
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 3rem 0 2rem;
+            margin-top: 2rem;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        
+        @media (min-width: 768px) {
+            .footer-content {
+                grid-template-columns: 2fr 1fr 1fr;
+            }
+        }
+        
+        .footer-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1.2rem;
+            position: relative;
+            padding-bottom: 8px;
+        }
+        
+        .footer-section h3::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 40px;
+            height: 3px;
+            background: var(--accent);
+        }
+        
+        .footer-links {
+            list-style: none;
+        }
+        
+        .footer-links li {
+            margin-bottom: 10px;
+        }
+        
+        .footer-links a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .footer-links a:hover {
+            color: white;
+            padding-left: 5px;
+        }
+        
+        .contact-info {
+            list-style: none;
+        }
+        
+        .contact-info li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .contact-info i {
+            color: var(--accent);
+            margin-top: 4px;
+        }
+        
+        .copyright {
+            text-align: center;
+            padding-top: 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+            font-size: 0.9rem;
+        }
+        
+        /* Responsive Adjustments */
+        @media (max-width: 1200px) {
+            .grid-header, .grid-row {
+                grid-template-columns: 50px 1fr 90px 90px 100px 100px 100px 60px;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .grid-header, .grid-row {
+                grid-template-columns: 40px 1fr 80px 80px 90px 90px 90px 50px;
+            }
+            
+            .grid-header-cell, .grid-cell {
+                padding: 10px 8px;
+                font-size: 0.9rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .toolbar {
+                justify-content: center;
+            }
+            
+            .grid-header, .grid-row {
+                grid-template-columns: 30px 1fr 70px 70px 80px 80px 80px 40px;
+            }
+            
+            .grid-header-cell, .grid-cell {
+                padding: 8px 5px;
+                font-size: 0.85rem;
+            }
+        }
+        
+        .formula-bar {
+            background: var(--light);
+            padding: 8px 15px;
+            border-bottom: 1px solid var(--light-gray);
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-radius: var(--border-radius);
+            margin-top: 15px;
+        }
+        
+        .formula-bar label {
+            font-weight: 600;
+            color: var(--excel-green);
+        }
+        
+        .formula-display {
+            flex: 1;
+            background: white;
+            border: 1px solid var(--light-gray);
+            border-radius: 4px;
+            padding: 6px 10px;
+            min-height: 34px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .rupee-symbol::before {
+            content: "₹";
+            margin-right: 2px;
+        }
+        
+        .summary-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .summary-controls button {
+            padding: 12px;
+            border-radius: var(--border-radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+        
+        .summary-controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .summary-controls button:first-child {
+            background-color: var(--excel-green);
+            color: white;
+        }
+        
+        .summary-controls button:last-child {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .gst-input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: var(--success);
+            color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            transform: translateX(200%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .currency-toggle {
+            background: white;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: var(--transition);
+        }
+        
+        .currency-toggle:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        /* Tab content */
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-top: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .template-card {
+            border: 1px solid var(--light-gray);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .template-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--box-shadow);
+            border-color: var(--primary);
+        }
+        
+        .template-card h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .resource-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .resource-card {
+            border-left: 4px solid var(--primary);
+            background: var(--light);
+            padding: 15px;
+            border-radius: 4px;
+        }
+        
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .report-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .report-card i {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .help-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .help-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .help-section {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+        }
+        
+        .help-section h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+        
+        .help-list {
+            list-style: none;
+        }
+        
+        .help-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        .help-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .help-list i {
+            color: var(--success);
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-hard-hat"></i>
+                <span>CivilCost Pro</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="active nav-link" data-tab="estimator">Estimator</a></li>
+                    <li><a href="#" class="nav-link" data-tab="templates">Templates</a></li>
+                    <li><a href="#" class="nav-link" data-tab="resources">Resources</a></li>
+                    <li><a href="#" class="nav-link" data-tab="reports">Reports</a></li>
+                    <li><a href="#" class="nav-link" data-tab="help">Help</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="addItemBtn"><i class="fas fa-plus"></i> Add Item</button>
+                <button class="toolbar-btn" id="deleteBtn"><i class="fas fa-trash"></i> Delete</button>
+                <button class="toolbar-btn" id="copyBtn"><i class="fas fa-copy"></i> Copy</button>
+                <button class="toolbar-btn" id="pasteBtn"><i class="fas fa-paste"></i> Paste</button>
+            </div>
+            <div class="toolbar-group">
+                <button class="toolbar-btn" id="calculateBtn"><i class="fas fa-calculator"></i> Calculate</button>
+                <button class="toolbar-btn" id="gstBtn"><i class="fas fa-percentage"></i> GST</button>
+            </div>
+        </div>
+
+        <!-- Formula Bar -->
+        <div class="formula-bar">
+            <label>Formula:</label>
+            <div class="formula-display" id="formulaDisplay">=SUM(F2:F10)</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-layout">
+            <!-- Estimator Tab Content -->
+            <div class="tab-content active" id="estimator">
+                <div class="content-left">
+                    <!-- Excel-like Grid -->
+                    <div class="excel-container">
+                        <div class="grid-header">
+                            <div class="grid-header-cell">#</div>
+                            <div class="grid-header-cell">Description</div>
+                            <div class="grid-header-cell">Category</div>
+                            <div class="grid-header-cell">Unit</div>
+                            <div class="grid-header-cell">Quantity</div>
+                            <div class="grid-header-cell">Unit Cost</div>
+                            <div class="grid-header-cell">Total Cost</div>
+                            <div class="grid-header-cell">Action</div>
+                        </div>
+                        <div class="grid-body" id="gridBody">
+                            <!-- Rows will be generated by JavaScript -->
+                        </div>
+                        <button class="add-row-btn" id="addRowBtn">
+                            <i class="fas fa-plus-circle"></i> Add New Item
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Section -->
+                <div class="content-right">
+                    <div class="summary-card">
+                        <div class="card-header" style="display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 20px;">
+                            <i class="fas fa-chart-pie"></i>
+                            <h2>Cost Breakdown</h2>
+                            <span class="currency-toggle" id="currencyToggle">₹ INR</span>
+                        </div>
+                        
+                        <div class="chart-container">
+                            <canvas id="costChart"></canvas>
+                        </div>
+                        
+                        <div class="summary-item">
+                            <span>Materials Cost:</span>
+                            <span class="rupee-symbol" id="materialsCost">0.00</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Labor Cost:</span>
+                            <span class="rupee-symbol" id="laborCost">0.00</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Equipment Cost:</span>
+                            <span class="rupee-symbol" id="equipmentCost">0.00</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Subcontractors:</span>
+                            <span class="rupee-symbol" id="subcontractorsCost">0.00</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Subtotal:</span>
+                            <span class="rupee-symbol" id="subtotalCost">0.00</span>
+                        </div>
+                        <div class="summary-item contingency">
+                            <span>Contingency (<span id="contingencyPercent">10</span>%):</span>
+                            <span class="rupee-symbol" id="contingencyCost">0.00</span>
+                        </div>
+                        <div class="summary-item gst">
+                            <span>GST (<span id="gstPercent">18</span>%):</span>
+                            <span class="rupee-symbol" id="gstCost">0.00</span>
+                        </div>
+                        <div class="summary-item profit">
+                            <span>Profit Margin (<span id="profitPercent">15</span>%):</span>
+                            <span class="rupee-symbol" id="profitCost">0.00</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span>Total Estimated Cost:</span>
+                            <span class="rupee-symbol" id="totalCost">0.00</span>
+                        </div>
+                        
+                        <div class="gst-input-group">
+                            <div>
+                                <label for="contingency">Contingency (%)</label>
+                                <input type="number" id="contingency" value="10" min="0" max="30" class="summary-input" style="width: 100%;">
+                            </div>
+                            <div>
+                                <label for="gst">GST (%)</label>
+                                <input type="number" id="gst" value="18" min="0" max="30" class="summary-input" style="width: 100%;">
+                            </div>
+                        </div>
+                        
+                        <div class="gst-input-group">
+                            <div>
+                                <label for="profit">Profit Margin (%)</label>
+                                <input type="number" id="profit" value="15" min="0" max="30" class="summary-input" style="width: 100%;">
+                            </div>
+                        </div>
+                        
+                        <div class="summary-controls">
+                            <button id="exportExcelBtn">
+                                <i class="fas fa-file-excel"></i> Export to Excel
+                            </button>
+                            <button id="exportPdfBtn">
+                                <i class="fas fa-file-pdf"></i> Save as PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Templates Tab Content -->
+            <div class="tab-content" id="templates">
+                <h2><i class="fas fa-layer-group"></i> Project Templates</h2>
+                <p>Select a template to start your project estimation:</p>
+                
+                <div class="template-grid">
+                    <div class="template-card">
+                        <h3>Residential Building</h3>
+                        <p>Complete template for residential building projects with pre-defined cost items.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                    <div class="template-card">
+                        <h3>Commercial Complex</h3>
+                        <p>Estimate costs for commercial buildings including offices and retail spaces.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                    <div class="template-card">
+                        <h3>Bridge Construction</h3>
+                        <p>Specialized template for bridge construction projects with structural elements.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                    <div class="template-card">
+                        <h3>Road Construction</h3>
+                        <p>Template for road and highway construction projects with material calculations.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                    <div class="template-card">
+                        <h3>Dam Construction</h3>
+                        <p>Comprehensive template for large-scale dam and reservoir projects.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                    <div class="template-card">
+                        <h3>Industrial Plant</h3>
+                        <p>Estimation template for industrial facilities and manufacturing plants.</p>
+                        <button class="btn" style="margin-top: 10px;">Use Template</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Resources Tab Content -->
+            <div class="tab-content" id="resources">
+                <h2><i class="fas fa-book"></i> Engineering Resources</h2>
+                <p>Access valuable resources for civil engineering cost estimation:</p>
+                
+                <div class="resource-grid">
+                    <div class="resource-card">
+                        <h3>Material Cost Database</h3>
+                        <p>Updated prices for construction materials across different regions in India.</p>
+                        <button class="btn" style="margin-top: 10px;">Access Database</button>
+                    </div>
+                    <div class="resource-card">
+                        <h3>Labor Rate Calculator</h3>
+                        <p>Calculate labor costs based on skill level, location, and project complexity.</p>
+                        <button class="btn" style="margin-top: 10px;">Open Calculator</button>
+                    </div>
+                    <div class="resource-card">
+                        <h3>Equipment Rental Rates</h3>
+                        <p>Current rental rates for construction equipment and machinery.</p>
+                        <button class="btn" style="margin-top: 10px;">View Rates</button>
+                    </div>
+                    <div class="resource-card">
+                        <h3>Building Codes & Standards</h3>
+                        <p>Access to Indian building codes and international standards.</p>
+                        <button class="btn" style="margin-top: 10px;">View Standards</button>
+                    </div>
+                    <div class="resource-card">
+                        <h3>Estimation Formulas</h3>
+                        <p>Collection of formulas for quantity takeoff and cost calculations.</p>
+                        <button class="btn" style="margin-top: 10px;">View Formulas</button>
+                    </div>
+                    <div class="resource-card">
+                        <h3>Project Case Studies</h3>
+                        <p>Real-world examples of successful project estimations.</p>
+                        <button class="btn" style="margin-top: 10px;">View Case Studies</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Reports Tab Content -->
+            <div class="tab-content" id="reports">
+                <h2><i class="fas fa-chart-bar"></i> Reports & Analytics</h2>
+                <p>Generate detailed reports and analyze project costs:</p>
+                
+                <div class="report-grid">
+                    <div class="report-card">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <h3>Cost Summary Report</h3>
+                        <p>Comprehensive overview of all project costs with breakdowns.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <i class="fas fa-chart-line"></i>
+                        <h3>Cost Trend Analysis</h3>
+                        <p>Visualize cost trends and identify potential budget risks.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <i class="fas fa-balance-scale"></i>
+                        <h3>Variance Report</h3>
+                        <p>Compare estimated costs vs actual expenditures.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <i class="fas fa-file-contract"></i>
+                        <h3>Bid Proposal</h3>
+                        <p>Professional bid proposal template for client submissions.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <i class="fas fa-cash-register"></i>
+                        <h3>Cash Flow Projection</h3>
+                        <p>Forecast cash flow requirements throughout the project.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                    <div class="report-card">
+                        <i class="fas fa-tasks"></i>
+                        <h3>Resource Allocation</h3>
+                        <p>Detailed report on labor and equipment allocation.</p>
+                        <button class="btn" style="margin-top: 10px;">Generate Report</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Help Tab Content -->
+            <div class="tab-content" id="help">
+                <h2><i class="fas fa-question-circle"></i> Help & Support</h2>
+                <p>Get assistance with using CivilCost Pro:</p>
+                
+                <div class="help-content">
+                    <div class="help-section">
+                        <h3>Getting Started</h3>
+                        <ul class="help-list">
+                            <li><i class="fas fa-play-circle"></i> <a href="#">Video Tutorials</a></li>
+                            <li><i class="fas fa-book"></i> <a href="#">User Manual</a></li>
+                            <li><i class="fas fa-lightbulb"></i> <a href="#">Quick Start Guide</a></li>
+                            <li><i class="fas fa-download"></i> <a href="#">Sample Projects</a></li>
+                        </ul>
+                    </div>
+                    
+                    <div class="help-section">
+                        <h3>Frequently Asked Questions</h3>
+                        <ul class="help-list">
+                            <li><i class="fas fa-question-circle"></i> How do I add new cost items?</li>
+                            <li><i class="fas fa-question-circle"></i> How to adjust contingency and profit margins?</li>
+                            <li><i class="fas fa-question-circle"></i> Can I import data from Excel?</li>
+                            <li><i class="fas fa-question-circle"></i> How to generate PDF reports?</li>
+                            <li><i class="fas fa-question-circle"></i> How to manage multiple projects?</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="help-section">
+                        <h3>Contact Support</h3>
+                        <ul class="help-list">
+                            <li><i class="fas fa-envelope"></i> Email: support@civilcostpro.com</li>
+                            <li><i class="fas fa-phone"></i> Phone: +91 98765 43210</li>
+                            <li><i class="fab fa-whatsapp"></i> WhatsApp: +91 98765 43210</li>
+                            <li><i class="fas fa-comments"></i> Live Chat: Available 9AM-6PM IST</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="help-section">
+                        <h3>Training & Workshops</h3>
+                        <ul class="help-list">
+                            <li><i class="fas fa-calendar-alt"></i> Online Training - Every Wednesday</li>
+                            <li><i class="fas fa-calendar-alt"></i> Advanced Estimation Workshop - Monthly</li>
+                            <li><i class="fas fa-calendar-alt"></i> Project Management Integration - Quarterly</li>
+                            <li><i class="fas fa-calendar-alt"></i> Custom On-site Training - By Request</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="logo">
+                        <i class="fas fa-hard-hat"></i>
+                        <span>CivilCost Pro</span>
+                    </div>
+                    <p style="margin-top: 20px; opacity: 0.8;">
+                        Professional cost estimation software for civil engineers with Excel-like functionality.
+                        Streamline your estimation process and improve project profitability.
+                    </p>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="#">Getting Started</a></li>
+                        <li><a href="#">Templates Library</a></li>
+                        <li><a href="#">Video Tutorials</a></li>
+                        <li><a href="#">API Documentation</a></li>
+                        <li><a href="#">Support Center</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>Contact Us</h3>
+                    <ul class="contact-info">
+                        <li>
+                            <i class="fas fa-envelope"></i>
+                            <span>support@civilcostpro.com</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-phone"></i>
+                            <span>+91 98765 43210</span>
+                        </li>
+                        <li>
+                            <i class="fab fa-whatsapp"></i>
+                            <span>+91 98765 43210</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Mumbai, Maharashtra, India</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="copyright">
+                &copy; 2023 CivilCost Pro. All rights reserved. | GSTIN: 27ABCDE1234F1Z5
+            </div>
+        </div>
+    </footer>
+
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i> <span id="notificationText">Operation completed successfully!</span>
+    </div>
+
+    <script>
+        // Initialize variables
+        let useRupee = true;
+        let costChart = null;
+        let copiedRow = null;
+        
+        // Sample data for the grid
+        const sampleData = [
+            { id: 1, description: "Concrete (Grade M25)", category: "Material", unit: "m³", quantity: 120, unitCost: 12500, totalCost: 1500000 },
+            { id: 2, description: "Steel Rebar (12mm)", category: "Material", unit: "kg", quantity: 5000, unitCost: 85, totalCost: 425000 },
+            { id: 3, description: "Bricks (Standard)", category: "Material", unit: "1000 pcs", quantity: 80, unitCost: 8000, totalCost: 640000 },
+            { id: 4, description: "Mason", category: "Labor", unit: "hour", quantity: 240, unitCost: 350, totalCost: 84000 },
+            { id: 5, description: "Carpenter", category: "Labor", unit: "hour", quantity: 180, unitCost: 400, totalCost: 72000 },
+            { id: 6, description: "Excavator", category: "Equipment", unit: "day", quantity: 15, unitCost: 15000, totalCost: 225000 },
+            { id: 7, description: "Concrete Mixer", category: "Equipment", unit: "day", quantity: 30, unitCost: 3500, totalCost: 105000 },
+            { id: 8, description: "Electrical Work", category: "Subcontractor", unit: "lump sum", quantity: 1, unitCost: 350000, totalCost: 350000 },
+            { id: 9, description: "Plumbing Work", category: "Subcontractor", unit: "lump sum", quantity: 1, unitCost: 280000, totalCost: 280000 }
+        ];
+
+        // Initialize the grid with sample data
+        function initializeGrid() {
+            const gridBody = document.getElementById('gridBody');
+            gridBody.innerHTML = '';
+            
+            sampleData.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'grid-row';
+                row.innerHTML = `
+                    <div class="grid-cell">${item.id}</div>
+                    <div class="grid-cell"><input type="text" value="${item.description}" class="description-input"></div>
+                    <div class="grid-cell">
+                        <select class="category-select">
+                            <option value="Material" ${item.category === 'Material' ? 'selected' : ''}>Material</option>
+                            <option value="Labor" ${item.category === 'Labor' ? 'selected' : ''}>Labor</option>
+                            <option value="Equipment" ${item.category === 'Equipment' ? 'selected' : ''}>Equipment</option>
+                            <option value="Subcontractor" ${item.category === 'Subcontractor' ? 'selected' : ''}>Subcontractor</option>
+                        </select>
+                    </div>
+                    <div class="grid-cell">
+                        <select class="unit-select">
+                            <option value="m³" ${item.unit === 'm³' ? 'selected' : ''}>m³</option>
+                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
+                            <option value="1000 pcs" ${item.unit === '1000 pcs' ? 'selected' : ''}>1000 pcs</option>
+                            <option value="hour" ${item.unit === 'hour' ? 'selected' : ''}>hour</option>
+                            <option value="day" ${item.unit === 'day' ? 'selected' : ''}>day</option>
+                            <option value="lump sum" ${item.unit === 'lump sum' ? 'selected' : ''}>lump sum</option>
+                        </select>
+                    </div>
+                    <div class="grid-cell"><input type="number" value="${item.quantity}" class="quantity-input"></div>
+                    <div class="grid-cell"><input type="number" value="${item.unitCost}" class="unit-cost-input"></div>
+                    <div class="grid-cell number-cell total-cost-cell">${formatCurrency(item.totalCost)}</div>
+                    <div class="grid-cell action-cell"><button class="delete-btn"><i class="fas fa-trash"></i></button></div>
+                `;
+                gridBody.appendChild(row);
+            });
+            
+            attachEventListeners();
+            updateSummary();
+        }
+        
+        // Format currency based on selection
+        function formatCurrency(value) {
+            if (useRupee) {
+                return "₹" + value.toLocaleString('en-IN', {maximumFractionDigits: 2});
+            } else {
+                return "$" + value.toLocaleString('en-US', {maximumFractionDigits: 2});
+            }
+        }
+        
+        // Add event listeners to grid inputs
+        function attachEventListeners() {
+            document.querySelectorAll('.quantity-input, .unit-cost-input').forEach(input => {
+                input.addEventListener('input', updateRowTotal);
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.closest('.grid-row').remove();
+                    updateRowNumbers();
+                    updateSummary();
+                    showNotification("Item deleted successfully");
+                });
+            });
+            
+            document.querySelectorAll('.category-select').forEach(select => {
+                select.addEventListener('change', updateSummary);
+            });
+        }
+        
+        // Update row total when quantity or unit cost changes
+        function updateRowTotal() {
+            const row = this.closest('.grid-row');
+            const quantity = parseFloat(row.querySelector('.quantity-input').value) || 0;
+            const unitCost = parseFloat(row.querySelector('.unit-cost-input').value) || 0;
+            const totalCost = quantity * unitCost;
+            
+            row.querySelector('.total-cost-cell').textContent = formatCurrency(totalCost);
+            
+            updateSummary();
+        }
+        
+        // Update row numbers after deletion
+        function updateRowNumbers() {
+            document.querySelectorAll('.grid-row').forEach((row, index) => {
+                row.querySelector('.grid-cell:first-child').textContent = index + 1;
+            });
+        }
+        
+        // Add new row
+        document.getElementById('addRowBtn').addEventListener('click', function() {
+            addNewRow();
+        });
+        
+        function addNewRow() {
+            const gridBody = document.getElementById('gridBody');
+            const rowCount = document.querySelectorAll('.grid-row').length + 1;
+            
+            const row = document.createElement('div');
+            row.className = 'grid-row';
+            row.innerHTML = `
+                <div class="grid-cell">${rowCount}</div>
+                <div class="grid-cell"><input type="text" placeholder="Item description" class="description-input"></div>
+                <div class="grid-cell">
+                    <select class="category-select">
+                        <option value="Material">Material</option>
+                        <option value="Labor">Labor</option>
+                        <option value="Equipment">Equipment</option>
+                        <option value="Subcontractor">Subcontractor</option>
+                    </select>
+                </div>
+                <div class="grid-cell">
+                    <select class="unit-select">
+                        <option value="m³">m³</option>
+                        <option value="kg">kg</option>
+                        <option value="1000 pcs">1000 pcs</option>
+                        <option value="hour">hour</option>
+                        <option value="day">day</option>
+                        <option value="lump sum">lump sum</option>
+                    </select>
+                </div>
+                <div class="grid-cell"><input type="number" value="0" class="quantity-input"></div>
+                <div class="grid-cell"><input type="number" value="0" class="unit-cost-input"></div>
+                <div class="grid-cell number-cell total-cost-cell">${formatCurrency(0)}</div>
+                <div class="grid-cell action-cell"><button class="delete-btn"><i class="fas fa-trash"></i></button></div>
+            `;
+            gridBody.appendChild(row);
+            
+            // Attach event listeners to the new row
+            row.querySelector('.quantity-input').addEventListener('input', updateRowTotal);
+            row.querySelector('.unit-cost-input').addEventListener('input', updateRowTotal);
+            row.querySelector('.delete-btn').addEventListener('click', function() {
+                row.remove();
+                updateRowNumbers();
+                updateSummary();
+                showNotification("Item deleted successfully");
+            });
+            row.querySelector('.category-select').addEventListener('change', updateSummary);
+            
+            showNotification("New item added to estimate");
+        }
+        
+        // Update summary and chart
+        function updateSummary() {
+            let materialsTotal = 0;
+            let laborTotal = 0;
+            let equipmentTotal = 0;
+            let subcontractorsTotal = 0;
+            
+            document.querySelectorAll('.grid-row').forEach(row => {
+                const category = row.querySelector('.category-select').value;
+                const totalCost = parseFloat(
+                    row.querySelector('.total-cost-cell').textContent.replace(/[^0-9.-]+/g, "")
+                ) || 0;
+                
+                switch(category) {
+                    case 'Material':
+                        materialsTotal += totalCost;
+                        break;
+                    case 'Labor':
+                        laborTotal += totalCost;
+                        break;
+                    case 'Equipment':
+                        equipmentTotal += totalCost;
+                        break;
+                    case 'Subcontractor':
+                        subcontractorsTotal += totalCost;
+                        break;
+                }
+            });
+            
+            const subtotal = materialsTotal + laborTotal + equipmentTotal + subcontractorsTotal;
+            const contingencyPercent = parseFloat(document.getElementById('contingency').value) || 0;
+            const gstPercent = parseFloat(document.getElementById('gst').value) || 0;
+            const profitPercent = parseFloat(document.getElementById('profit').value) || 0;
+            
+            const contingencyCost = subtotal * (contingencyPercent / 100);
+            const gstCost = subtotal * (gstPercent / 100);
+            const profitCost = subtotal * (profitPercent / 100);
+            const totalCost = subtotal + contingencyCost + gstCost + profitCost;
+            
+            // Update summary display
+            document.getElementById('materialsCost').textContent = formatCurrency(materialsTotal).substring(1);
+            document.getElementById('laborCost').textContent = formatCurrency(laborTotal).substring(1);
+            document.getElementById('equipmentCost').textContent = formatCurrency(equipmentTotal).substring(1);
+            document.getElementById('subcontractorsCost').textContent = formatCurrency(subcontractorsTotal).substring(1);
+            document.getElementById('subtotalCost').textContent = formatCurrency(subtotal).substring(1);
+            document.getElementById('contingencyCost').textContent = formatCurrency(contingencyCost).substring(1);
+            document.getElementById('gstCost').textContent = formatCurrency(gstCost).substring(1);
+            document.getElementById('profitCost').textContent = formatCurrency(profitCost).substring(1);
+            document.getElementById('totalCost').textContent = formatCurrency(totalCost).substring(1);
+            
+            // Update percentage displays
+            document.getElementById('contingencyPercent').textContent = contingencyPercent;
+            document.getElementById('gstPercent').textContent = gstPercent;
+            document.getElementById('profitPercent').textContent = profitPercent;
+            
+            // Update formula display
+            document.getElementById('formulaDisplay').textContent = `=SUM(${materialsTotal}+${laborTotal}+${equipmentTotal}+${subcontractorsTotal})`;
+            
+            // Update pie chart
+            updateChart(materialsTotal, laborTotal, equipmentTotal, subcontractorsTotal);
+        }
+        
+        // Update pie chart
+        function updateChart(materials, labor, equipment, subcontractors) {
+            const ctx = document.getElementById('costChart').getContext('2d');
+            
+            if (costChart) {
+                costChart.destroy();
+            }
+            
+            costChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Materials', 'Labor', 'Equipment', 'Subcontractors'],
+                    datasets: [{
+                        data: [materials, labor, equipment, subcontractors],
+                        backgroundColor: [
+                            'rgba(26, 86, 219, 0.8)',
+                            'rgba(255, 107, 0, 0.8)',
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(108, 117, 125, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(26, 86, 219, 1)',
+                            'rgba(255, 107, 0, 1)',
+                            'rgba(40, 167, 69, 1)',
+                            'rgba(108, 117, 125, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.chart.getDatasetMeta(0).total;
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update when contingency, GST or profit changes
+        document.getElementById('contingency').addEventListener('input', updateSummary);
+        document.getElementById('gst').addEventListener('input', updateSummary);
+        document.getElementById('profit').addEventListener('input', updateSummary);
+        
+        // Currency toggle
+        document.getElementById('currencyToggle').addEventListener('click', function() {
+            useRupee = !useRupee;
+            this.textContent = useRupee ? "₹ INR" : "$ USD";
+            updateSummary();
+            showNotification("Currency changed to " + (useRupee ? "Indian Rupee" : "US Dollar"));
+        });
+        
+        // Export to Excel function
+        document.getElementById('exportExcelBtn').addEventListener('click', function() {
+            // Create a workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Prepare data for export
+            const data = [];
+            
+            // Add headers
+            data.push(["#", "Description", "Category", "Unit", "Quantity", "Unit Cost", "Total Cost"]);
+            
+            // Add rows
+            document.querySelectorAll('.grid-row').forEach(row => {
+                const rowData = [
+                    row.querySelector('.grid-cell:nth-child(1)').textContent,
+                    row.querySelector('.description-input').value,
+                    row.querySelector('.category-select').value,
+                    row.querySelector('.unit-select').value,
+                    row.querySelector('.quantity-input').value,
+                    row.querySelector('.unit-cost-input').value,
+                    parseFloat(row.querySelector('.total-cost-cell').textContent.replace(/[^0-9.-]+/g, ""))
+                ];
+                data.push(rowData);
+            });
+            
+            // Create a worksheet
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // Add the worksheet to the workbook
+            XLSX.utils.book_append_sheet(wb, ws, "Cost Estimate");
+            
+            // Export the workbook
+            XLSX.writeFile(wb, "civil_engineering_cost_estimate.xlsx");
+            showNotification("Estimate exported to Excel successfully");
+        });
+        
+        // Export to PDF function
+        document.getElementById('exportPdfBtn').addEventListener('click', function() {
+            // Get the summary card element
+            const element = document.querySelector('.summary-card');
+            
+            // Use html2canvas to capture the element
+            html2canvas(element).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 297; // A4 height in mm
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                // Add new pages if needed
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                // Save the PDF
+                pdf.save('civil_engineering_cost_estimate.pdf');
+                showNotification("Estimate saved as PDF successfully");
+            });
+        });
+        
+        // Show notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Tab navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class from all links
+                document.querySelectorAll('.nav-link').forEach(l => {
+                    l.classList.remove('active');
+                });
+                
+                // Add active class to clicked link
+                this.classList.add('active');
+                
+                // Hide all tab content
+                document.querySelectorAll('.tab-content').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Show selected tab content
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Toolbar button functionality
+        document.getElementById('addItemBtn').addEventListener('click', function() {
+            addNewRow();
+        });
+        
+        document.getElementById('deleteBtn').addEventListener('click', function() {
+            const rows = document.querySelectorAll('.grid-row');
+            if (rows.length > 0) {
+                rows[rows.length - 1].remove();
+                updateRowNumbers();
+                updateSummary();
+                showNotification("Last item deleted");
+            } else {
+                showNotification("No items to delete", "error");
+            }
+        });
+        
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const rows = document.querySelectorAll('.grid-row');
+            if (rows.length > 0) {
+                copiedRow = rows[rows.length - 1].cloneNode(true);
+                showNotification("Item copied to clipboard");
+            } else {
+                showNotification("No items to copy", "error");
+            }
+        });
+        
+        document.getElementById('pasteBtn').addEventListener('click', function() {
+            if (copiedRow) {
+                const gridBody = document.getElementById('gridBody');
+                gridBody.appendChild(copiedRow.cloneNode(true));
+                updateRowNumbers();
+                updateSummary();
+                showNotification("Item pasted successfully");
+            } else {
+                showNotification("No item to paste", "error");
+            }
+        });
+        
+        document.getElementById('calculateBtn').addEventListener('click', function() {
+            updateSummary();
+            showNotification("Costs recalculated");
+        });
+        
+        document.getElementById('gstBtn').addEventListener('click', function() {
+            document.getElementById('gst').focus();
+            showNotification("GST input focused");
+        });
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeGrid();
+        });
+    </script>
+</body>
+</html>
